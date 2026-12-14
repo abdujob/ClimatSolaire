@@ -20,8 +20,19 @@ private fun NasaPowerResponse.getParameterValues(
         }
 }
 
+// Vérifie le format d'une période mensuelle YYYYMM.
+private fun isValidMonthlyPeriod(period: String): Boolean {
+    if (!period.matches(Regex("\\d{6}"))) {
+        return false
+    }
+
+    val year = period.substring(0, 4).toIntOrNull() ?: return false
+    val month = period.substring(4, 6).toIntOrNull() ?: return false
+
+    return year > 0 && month in 1..12
+}
+
 // Nombre de jours dans un mois.
-// Compatible avec Android API 24.
 private fun getDaysInMonth(year: Int, month: Int): Int {
     return when (month) {
         1, 3, 5, 7, 8, 10, 12 -> 31
@@ -36,9 +47,7 @@ private fun getDaysInMonth(year: Int, month: Int): Int {
             28
         }
 
-        else -> throw IllegalArgumentException(
-            "Mois invalide : $month"
-        )
+        else -> throw IllegalArgumentException("Mois invalide : $month")
     }
 }
 
@@ -69,8 +78,8 @@ fun NasaPowerResponse.toMonthlyWeather(): List<MonthlyWeather> {
     val radiations = getParameterValues(SOLAR_RADIATION)
 
     return temperatures.keys
-        .filter {
-            it in radiations && it.matches(Regex("\\d{6}"))
+        .filter { period ->
+            period in radiations && isValidMonthlyPeriod(period)
         }
         .sorted()
         .map { period ->
@@ -90,13 +99,11 @@ fun NasaPowerResponse.toAnnualWeather(): List<AnnualWeather> {
     val temperatures = getParameterValues(TEMPERATURE)
     val radiations = getParameterValues(SOLAR_RADIATION)
 
-    // Les données mensuelles sont au format YYYYMM.
     val monthlyKeys = temperatures.keys
-        .filter {
-            it in radiations && it.matches(Regex("\\d{6}"))
+        .filter { period ->
+            period in radiations && isValidMonthlyPeriod(period)
         }
 
-    // Récupération des années disponibles.
     val years = monthlyKeys
         .map { it.substring(0, 4) }
         .distinct()
@@ -118,21 +125,15 @@ fun NasaPowerResponse.toAnnualWeather(): List<AnnualWeather> {
 
         months.forEach { period ->
 
-            // Extraction de l'année et du mois.
             val currentYear = period.substring(0, 4).toInt()
             val currentMonth = period.substring(4, 6).toInt()
 
-            // Calcul du nombre de jours du mois.
-            val days = getDaysInMonth(
-                currentYear,
-                currentMonth
-            )
+            val days = getDaysInMonth(currentYear, currentMonth)
 
             totalDays += days
 
             // Température pondérée par le nombre de jours.
-            temperatureSum +=
-                temperatures.getValue(period) * days
+            temperatureSum += temperatures.getValue(period) * days
 
             // Irradiation journalière moyenne pondérée.
             val dailyRadiation = radiations.getValue(period)
@@ -165,7 +166,6 @@ fun NasaPowerResponse.toClimatology(): Climatology {
             it in temperatures && it in radiations
         }
         .map { month ->
-
             MonthlyClimate(
                 month = month,
                 temperature = temperatures.getValue(month),
