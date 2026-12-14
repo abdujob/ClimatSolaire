@@ -19,6 +19,18 @@ Application mobile native **Android** (Kotlin + Jetpack Compose) qui répond à 
 - **Chaque écran** : indicateur de chargement, message d'erreur avec bouton « Réessayer », source des données citée.
 - **Architecture MVVM** : les écrans n'appellent jamais le réseau ; ils observent un `StateFlow` exposé par leur ViewModel. Les calculs sont des fonctions pures (`domain/`).
 
+## Structure du code
+
+```
+app/src/main/java/fr/climatsolaire/
+├── domain/            calculs purs, sans Android ni réseau (réchauffement, feux, amortissement…) + modèles
+├── data/remote/       accès aux API (Retrofit) et lecture des réponses (JSON, CSV)
+├── data/nasa/         service et calcul de production solaire NASA POWER (Q2)
+├── data/repository/   cache, favoris, choix de la source et du tarif
+└── ui/                écrans Compose + ViewModels (q1 à q4, lieu, favoris, thème, composants communs)
+app/src/test/          tests JUnit locaux (sans réseau)
+```
+
 ## Framework
 
 - Android natif, Kotlin, Jetpack Compose (Material 3)
@@ -97,7 +109,7 @@ et la lecture des réponses NASA POWER (JSON), FIRMS (CSV) et Nominatim (JSON) �
 - **Q4 (feux)**
   - Données : NASA FIRMS, API `area` (CSV), capteur VIIRS de Suomi NPP (pixels de 375 m). L'API `data_availability` donne la dernière date de l'archive `VIIRS_SNPP_SP` : un morceau de période entièrement couvert utilise l'archive, sinon le quasi temps réel `VIIRS_SNPP_NRT` (si `data_availability` ne répond pas : archive d'abord, NRT si elle est vide).
   - Zone : rectangle de N km autour du lieu (50 km par défaut). 1° de latitude ≈ 111,32 km ; 1° de longitude ≈ 111,32 × cos(latitude) km (≈ 74,6 km à Orléans).
-  - Période : découpée en morceaux de 5 jours maximum (limite d'une requête), interrogés en parallèle (`async` / `awaitAll`) ; période limitée à 120 jours pour respecter les quotas (5 000 transactions / 10 min).
+  - Période : libre. Elle est découpée en morceaux de 5 jours (limite sûre d'une requête `area`), interrogés en parallèle (`async` / `awaitAll`), **5 requêtes à la fois au maximum** (`Semaphore`) pour respecter le quota FIRMS (5 000 transactions par tranche de 10 minutes). Une longue période est donc plus lente, pas refusée.
   - Statistiques : nombre de détections, jour avec le plus de détections, puissance radiative maximale (FRP, en MW). Une détection est un pixel chaud, pas un incendie : un même feu peut en produire des dizaines.
   - Carte : osmdroid avec tuiles OpenStreetMap, User-Agent identifiant l'application, attribution « © OpenStreetMap contributors » ; points légers (`SimpleFastPointOverlay`) pour rester fluide avec des milliers de détections.
 

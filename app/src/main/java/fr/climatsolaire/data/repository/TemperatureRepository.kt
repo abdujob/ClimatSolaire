@@ -5,10 +5,11 @@ import fr.climatsolaire.domain.Lieu
 import java.util.Locale
 
 /**
- * Accès à NASA POWER avec un petit cache en mémoire.
- * Si on redemande exactement la même chose, on ne refait pas l'appel réseau.
+ * Données mensuelles NASA POWER pour la Q1 (températures), avec un petit cache en mémoire :
+ * si on redemande exactement la même chose, on ne refait pas l'appel réseau.
+ * (La Q2 utilise data/nasa/NasaPowerRepository, écrit par le binôme.)
  */
-object NasaPowerRepository {
+object TemperatureRepository {
 
     // clé = "paramètre|latitude|longitude|début|fin"  ->  valeurs mensuelles
     private val cache = mutableMapOf<String, Map<String, Double>>()

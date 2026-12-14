@@ -2,14 +2,14 @@ package fr.climatsolaire.ui.q1
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import fr.climatsolaire.data.repository.NasaPowerRepository
+import fr.climatsolaire.data.repository.TemperatureRepository
 import fr.climatsolaire.domain.CalculRechauffement
 import fr.climatsolaire.domain.Lieu
 import fr.climatsolaire.domain.ResultatRechauffement
+import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 // Les 3 états possibles de l'écran
 sealed interface EtatQ1 {
@@ -28,7 +28,7 @@ class RechauffementViewModel : ViewModel() {
         viewModelScope.launch {
             _etat.value = EtatQ1.Chargement
             _etat.value = try {
-                val (t2m, depuisCache) = NasaPowerRepository.mensuel(
+                val (t2m, depuisCache) = TemperatureRepository.mensuel(
                     parametre = "T2M",
                     lieu = lieu,
                     anneeDebut = 1981,

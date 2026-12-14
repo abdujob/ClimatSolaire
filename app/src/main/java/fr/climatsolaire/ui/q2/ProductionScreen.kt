@@ -1,8 +1,5 @@
 package fr.climatsolaire.ui.q2
 
-import fr.climatsolaire.ui.theme.CouleursApp
-import fr.climatsolaire.ui.TexteSource
-import fr.climatsolaire.ui.CarteResultat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -28,7 +25,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.climatsolaire.data.nasa.AnnualSolarProduction
 import fr.climatsolaire.domain.Lieu
+import fr.climatsolaire.ui.CarteResultat
 import fr.climatsolaire.ui.QuestionScaffold
+import fr.climatsolaire.ui.TexteSource
+import fr.climatsolaire.ui.theme.CouleursApp
 import java.time.LocalDate
 
 @Composable

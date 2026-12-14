@@ -1,6 +1,5 @@
 package fr.climatsolaire.ui.q1
 
-import fr.climatsolaire.ui.theme.CouleursApp
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import fr.climatsolaire.domain.ResultatRechauffement
+import fr.climatsolaire.ui.theme.CouleursApp
 
 /**
  * Courbe des températures annuelles (bleu) + droite de tendance (rouge),

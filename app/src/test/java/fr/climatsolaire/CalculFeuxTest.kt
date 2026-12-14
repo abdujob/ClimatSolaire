@@ -3,10 +3,10 @@ package fr.climatsolaire
 import fr.climatsolaire.domain.CalculFeux
 import fr.climatsolaire.domain.Detection
 import fr.climatsolaire.domain.Periode
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import java.time.LocalDate
 
 class CalculFeuxTest {
 

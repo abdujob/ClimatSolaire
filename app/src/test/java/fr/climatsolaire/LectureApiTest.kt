@@ -2,11 +2,11 @@ package fr.climatsolaire
 
 import fr.climatsolaire.data.remote.FirmsCsv
 import fr.climatsolaire.data.remote.PowerResponse
+import java.time.LocalDate
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.LocalDate
 
 /** Lecture des réponses des API à partir de réponses enregistrées (pas d'appel réseau). */
 class LectureApiTest {

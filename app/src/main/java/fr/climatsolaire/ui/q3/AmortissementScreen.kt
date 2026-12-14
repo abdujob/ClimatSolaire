@@ -1,9 +1,5 @@
 package fr.climatsolaire.ui.q3
 
-import fr.climatsolaire.ui.theme.CouleursApp
-import fr.climatsolaire.ui.TexteSource
-import fr.climatsolaire.ui.CaseStat
-import fr.climatsolaire.ui.CarteResultat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,7 +27,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.climatsolaire.domain.HypothesesSolaires
 import fr.climatsolaire.domain.Lieu
 import fr.climatsolaire.domain.ResultatAmortissement
+import fr.climatsolaire.ui.CarteResultat
+import fr.climatsolaire.ui.CaseStat
 import fr.climatsolaire.ui.QuestionScaffold
+import fr.climatsolaire.ui.TexteSource
+import fr.climatsolaire.ui.theme.CouleursApp
 import java.util.Locale
 
 @Composable

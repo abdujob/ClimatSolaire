@@ -8,10 +8,10 @@ import fr.climatsolaire.data.repository.TarifRepository
 import fr.climatsolaire.domain.CalculAmortissement
 import fr.climatsolaire.domain.Lieu
 import fr.climatsolaire.domain.ResultatAmortissement
+import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 sealed interface EtatQ3 {
     data object Attente : EtatQ3

@@ -3,7 +3,6 @@ package fr.climatsolaire.data.nasa
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class NasaPowerMapperTest {

@@ -14,13 +14,13 @@ import fr.climatsolaire.data.remote.NominatimApi
 import fr.climatsolaire.data.remote.versLieu
 import fr.climatsolaire.data.repository.FavorisRepository
 import fr.climatsolaire.domain.Lieu
+import kotlin.coroutines.resume
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.coroutines.resume
 
 sealed interface EtatRecherche {
     data object Attente : EtatRecherche

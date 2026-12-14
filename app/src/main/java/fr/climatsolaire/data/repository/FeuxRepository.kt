@@ -7,10 +7,12 @@ import fr.climatsolaire.domain.CalculFeux
 import fr.climatsolaire.domain.Detection
 import fr.climatsolaire.domain.Lieu
 import fr.climatsolaire.domain.Periode
+import java.time.LocalDate
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import java.time.LocalDate
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
 /** Récupère les détections de feux FIRMS autour d'un lieu, sur une période. */
 object FeuxRepository {
@@ -19,7 +21,9 @@ object FeuxRepository {
     private const val SOURCE_ARCHIVE = "VIIRS_SNPP_SP"    // données définitives (archive)
     private const val SOURCE_RECENTE = "VIIRS_SNPP_NRT"   // quasi temps réel (derniers mois)
 
-    const val JOURS_MAX = 120 // on limite la période pour respecter les quotas
+    // Pas de limite de période : on envoie au plus 5 requêtes à la fois pour ménager le service
+    // (quota FIRMS : 5 000 transactions par tranche de 10 minutes et par clé)
+    private val requetesSimultanees = Semaphore(5)
 
     suspend fun detections(lieu: Lieu, rayonKm: Double, periodes: List<Periode>): List<Detection> {
         val cle = BuildConfig.FIRMS_MAP_KEY
@@ -34,10 +38,13 @@ object FeuxRepository {
             null
         }
 
-        // On lance toutes les requêtes en parallèle (async), puis on attend toutes les réponses (awaitAll)
+        // Une requête par morceau de 5 jours, lancées en parallèle (async), 5 à la fois au maximum,
+        // puis on attend toutes les réponses (awaitAll)
         return coroutineScope {
             periodes
-                .map { periode -> async { detectionsPeriode(cle, zone, periode, finArchive) } }
+                .map { periode ->
+                    async { requetesSimultanees.withPermit { detectionsPeriode(cle, zone, periode, finArchive) } }
+                }
                 .awaitAll()
                 .flatten()
         }

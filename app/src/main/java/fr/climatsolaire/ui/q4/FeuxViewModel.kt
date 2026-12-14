@@ -7,11 +7,10 @@ import fr.climatsolaire.domain.CalculFeux
 import fr.climatsolaire.domain.Detection
 import fr.climatsolaire.domain.Lieu
 import fr.climatsolaire.domain.StatistiquesFeux
+import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 
 // Les 4 états possibles de l'écran
 sealed interface EtatQ4 {
@@ -38,9 +37,6 @@ class FeuxViewModel : ViewModel() {
                 val debut = lireDate(debutTexte)
                 val fin = lireDate(finTexte)
                 require(!fin.isBefore(debut)) { "La date de fin doit être après la date de début" }
-                require(ChronoUnit.DAYS.between(debut, fin) < FeuxRepository.JOURS_MAX) {
-                    "Période limitée à ${FeuxRepository.JOURS_MAX} jours"
-                }
 
                 val periodes = CalculFeux.decouperPeriode(debut, fin)
                 val detections = FeuxRepository.detections(lieu, rayon, periodes)

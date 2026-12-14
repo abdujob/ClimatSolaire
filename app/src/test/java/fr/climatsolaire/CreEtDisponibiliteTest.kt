@@ -2,10 +2,10 @@ package fr.climatsolaire
 
 import fr.climatsolaire.data.remote.CreCsv
 import fr.climatsolaire.data.remote.FirmsCsv
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import java.time.LocalDate
 
 class CreEtDisponibiliteTest {
 
