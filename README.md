@@ -13,7 +13,7 @@ Application mobile native **Android** (Kotlin + Jetpack Compose) qui répond à 
 - **Choix du lieu** (partagé par les 4 écrans, dans un `LieuViewModel` créé au niveau de l'activité) :
   recherche par texte (adresse, ville, pays) via **Nominatim**, avec une liste quand plusieurs lieux correspondent,
   ou **appui long sur une carte** OpenStreetMap (osmdroid). Tant qu'aucun lieu n'est choisi, chaque écran affiche une invitation.
-- **Navigation** : barre en bas vers les 4 questions (`NavigationSuiteScaffold` : barre sur téléphone, rail latéral sur écran large/tablette).
+- **Navigation** : barre en bas vers les 4 questions, sur téléphone comme sur tablette (`NavigationSuiteScaffold` forcé en `NavigationBar`). L'adaptation à la largeur se fait dans les écrans (cartes par année qui passent à la ligne, champs côte à côte).
 - **Menu hamburger** (`ModalNavigationDrawer`) : choisir un lieu, gérer les favoris, accès direct à chaque favori.
 - **Favoris** : ajout/suppression (cœur dans la barre du haut ou écran « Gérer mes favoris »), sauvegardés en JSON dans les `SharedPreferences` (persistés entre deux lancements ; plus simple que DataStore pour une petite liste).
 - **Chaque écran** : indicateur de chargement, message d'erreur avec bouton « Réessayer », source des données citée.
