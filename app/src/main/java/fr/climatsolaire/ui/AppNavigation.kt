@@ -1,5 +1,6 @@
 package fr.climatsolaire.ui
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
@@ -23,6 +24,7 @@ import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
@@ -31,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -45,6 +48,7 @@ import fr.climatsolaire.ui.q1.RechauffementScreen
 import fr.climatsolaire.ui.q2.ProductionScreen
 import fr.climatsolaire.ui.q3.AmortissementScreen
 import fr.climatsolaire.ui.q4.FeuxScreen
+import fr.climatsolaire.ui.theme.CouleursApp
 import kotlinx.coroutines.launch
 
 /** Les 4 onglets de la barre de navigation du bas. */
@@ -129,11 +133,27 @@ fun AppNavigation() {
             },
         ) {
             Scaffold(
+                containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
                     TopAppBar(
                         title = {
-                            Text(lieu?.nom ?: "Aucun lieu choisi", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            // Deux lignes, comme la maquette : « Lieu choisi » puis le nom en gras
+                            Column {
+                                Text(
+                                    "Lieu choisi",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    lieu?.nom ?: "Aucun lieu choisi",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         },
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
                         navigationIcon = {
                             IconButton(onClick = { scope.launch { tiroir.open() } }) {
                                 Icon(Icons.Filled.Menu, contentDescription = "Menu")
@@ -146,6 +166,7 @@ fun AppNavigation() {
                                     Icon(
                                         if (l in favoris) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                                         contentDescription = "Favori",
+                                        tint = CouleursApp.Chaleur,
                                     )
                                 }
                             }

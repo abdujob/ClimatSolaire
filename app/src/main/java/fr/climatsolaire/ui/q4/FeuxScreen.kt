@@ -1,5 +1,12 @@
 package fr.climatsolaire.ui.q4
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Row
+import fr.climatsolaire.ui.theme.CouleursApp
+import fr.climatsolaire.ui.TexteSource
+import fr.climatsolaire.ui.CaseStat
+import fr.climatsolaire.ui.CarteResultat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,15 +49,15 @@ fun FeuxScreen(
             Modifier,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(lieu.nom, style = MaterialTheme.typography.titleMedium)
-
             OutlinedTextField(rayon, { rayon = it }, label = { Text("Rayon (km)") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(debut, { debut = it }, label = { Text("Début (AAAA-MM-JJ)") },
-                modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(fin, { fin = it }, label = { Text("Fin (AAAA-MM-JJ)") },
-                modifier = Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(debut, { debut = it }, label = { Text("Début (AAAA-MM-JJ)") },
+                    singleLine = true, modifier = Modifier.weight(1f))
+                OutlinedTextField(fin, { fin = it }, label = { Text("Fin (AAAA-MM-JJ)") },
+                    singleLine = true, modifier = Modifier.weight(1f))
+            }
 
             Button(
                 onClick = { vm.rechercher(lieu, rayon, debut, fin) },
@@ -70,32 +77,40 @@ fun FeuxScreen(
 
                 is EtatQ4.Succes -> {
                     val s = e.stats
-                    Text("${s.nombre} détections", style = MaterialTheme.typography.displaySmall)
-                    if (s.jourLePlusActif != null) {
-                        Text("Jour le plus actif : ${s.jourLePlusActif} (${s.detectionsCeJour} détections)")
+                    CarteResultat {
+                        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("${s.nombre}", style = MaterialTheme.typography.displaySmall, color = CouleursApp.Chaleur)
+                            Text("détections", style = MaterialTheme.typography.titleMedium)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            CaseStat(
+                                "Jour le plus actif",
+                                if (s.jourLePlusActif != null) "${s.jourLePlusActif} · ${s.detectionsCeJour}" else "—",
+                                Modifier.weight(1f),
+                            )
+                            CaseStat(
+                                "Feu le plus intense",
+                                if (s.frpMax != null) "%.1f MW".format(s.frpMax) else "—",
+                                Modifier.weight(1f),
+                            )
+                        }
+                        CarteFeux(
+                            lieu = lieu,
+                            detections = e.detections,
+                            modifier = Modifier.fillMaxWidth().height(300.dp).clip(MaterialTheme.shapes.small),
+                        )
+                        TexteSource("© OpenStreetMap contributors")
+                        Text(
+                            "Une détection est un pixel chaud vu par le satellite, pas un incendie : " +
+                                "un même feu peut produire des dizaines de détections.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = CouleursApp.TexteSecondaire,
+                        )
                     }
-                    if (s.frpMax != null) {
-                        Text("Feu le plus intense : %.1f MW (puissance radiative, FRP)".format(s.frpMax))
-                    }
-                    Text(
-                        "Attention : une détection est un pixel chaud vu par le satellite, pas un incendie. " +
-                            "Un même feu peut produire des dizaines de détections.",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-
-                    CarteFeux(
-                        lieu = lieu,
-                        detections = e.detections,
-                        modifier = Modifier.fillMaxWidth().height(320.dp).clipToBounds(),
-                    )
-                    Text("© OpenStreetMap contributors", style = MaterialTheme.typography.labelSmall)
                 }
             }
 
-            Text(
-                "Source : NASA FIRMS (capteur VIIRS S-NPP, archive SP ou quasi temps réel NRT)",
-                style = MaterialTheme.typography.labelSmall,
-            )
+            TexteSource("Source : NASA FIRMS (capteur VIIRS S-NPP, archive SP ou quasi temps réel NRT)")
         }
     }
 }

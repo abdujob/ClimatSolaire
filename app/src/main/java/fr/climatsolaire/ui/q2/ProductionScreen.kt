@@ -1,5 +1,8 @@
 package fr.climatsolaire.ui.q2
 
+import fr.climatsolaire.ui.theme.CouleursApp
+import fr.climatsolaire.ui.TexteSource
+import fr.climatsolaire.ui.CarteResultat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -44,16 +47,20 @@ fun ProductionScreen(
     val lancer = { vm.calculer(lieu, puissance, surface, pr, annee) }
 
     QuestionScaffold(titre = "Production solaire") {
-        Text(lieu.nom, style = MaterialTheme.typography.titleMedium)
-
-        OutlinedTextField(puissance, { puissance = it }, label = { Text("Puissance crête (kWc)") },
-            keyboardOptions = nombre, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(surface, { surface = it }, label = { Text("ou surface de panneaux (m²), si puissance vide") },
-            keyboardOptions = nombre, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(pr, { pr = it }, label = { Text("Ratio de performance (pertes), ex. 0.80") },
-            keyboardOptions = nombre, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(annee, { annee = it }, label = { Text("Année des données") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
+        // Champs deux par deux, comme sur la maquette
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedTextField(puissance, { puissance = it }, label = { Text("Puissance (kWc)") },
+                keyboardOptions = nombre, modifier = Modifier.weight(1f))
+            OutlinedTextField(surface, { surface = it }, label = { Text("ou surface (m²)") },
+                keyboardOptions = nombre, modifier = Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedTextField(pr, { pr = it }, label = { Text("Ratio de perf.") },
+                keyboardOptions = nombre, modifier = Modifier.weight(1f))
+            OutlinedTextField(annee, { annee = it }, label = { Text("Année") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+        }
+        TexteSource("La surface sert seulement si la puissance est vide (0,20 kWc par m²).")
 
         Button(onClick = lancer, enabled = etat !is EtatQ2.Chargement, modifier = Modifier.fillMaxWidth()) {
             Text("Calculer la production")
@@ -73,26 +80,29 @@ fun ProductionScreen(
             "Modèle : production (kWh) = ensoleillement du mois (kWh/m²) × puissance (kWc) × ratio de performance. " +
                 "L'ensoleillement est le rayonnement réel (ciel nuageux compris) reçu sur une surface horizontale.",
             style = MaterialTheme.typography.bodySmall,
+            color = CouleursApp.TexteSecondaire,
         )
-        Text(
-            "Source : NASA POWER, paramètre ALLSKY_SFC_SW_DWN (moyenne mensuelle en kWh/m²/jour)",
-            style = MaterialTheme.typography.labelSmall,
-        )
+        TexteSource("Source : NASA POWER, paramètre ALLSKY_SFC_SW_DWN (moyenne mensuelle en kWh/m²/jour)")
     }
 }
 
 @Composable
 private fun Resultat(p: AnnualSolarProduction, puissanceKwc: Double) {
-    Text("%.0f kWh/an".format(p.totalProductionKwh), style = MaterialTheme.typography.displaySmall)
-    Text("pour %.1f kWc · ensoleillement : %.0f kWh/m²/an".format(puissanceKwc, p.totalSolarIrradiation))
-    Text("Production par mois :", style = MaterialTheme.typography.titleSmall)
-    GraphiqueMois(p)
+    CarteResultat {
+        Text("%.0f kWh/an".format(p.totalProductionKwh), style = MaterialTheme.typography.displaySmall)
+        Text(
+            "pour %.1f kWc · ensoleillement : %.0f kWh/m²/an".format(puissanceKwc, p.totalSolarIrradiation),
+            color = CouleursApp.TexteSecondaire,
+        )
+        Text("Production par mois", style = MaterialTheme.typography.titleSmall)
+        GraphiqueMois(p)
+    }
 }
 
 /** Une barre par mois : la hauteur est proportionnelle aux kWh produits. */
 @Composable
 private fun GraphiqueMois(p: AnnualSolarProduction) {
-    val couleur = MaterialTheme.colorScheme.primary
+    val couleur = CouleursApp.Soleil
     val valeurs = p.months.map { it.productionKwh }
     val maxi = valeurs.maxOrNull()?.takeIf { it > 0 } ?: 1.0
 

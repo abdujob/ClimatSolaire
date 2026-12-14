@@ -1,5 +1,10 @@
 package fr.climatsolaire.ui.q1
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.CardDefaults
+import fr.climatsolaire.ui.theme.CouleursApp
+import fr.climatsolaire.ui.TexteSource
+import fr.climatsolaire.ui.CarteResultat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,8 +45,6 @@ fun RechauffementScreen(
     val etat by vm.etat.collectAsState()
 
     QuestionScaffold(titre = "Réchauffement depuis 1981") {
-        Text(lieu.nom, style = MaterialTheme.typography.titleMedium)
-
         when (val e = etat) {
             EtatQ1.Chargement -> CircularProgressIndicator()
 
@@ -56,10 +59,7 @@ fun RechauffementScreen(
             }
         }
 
-        Text(
-            "Source : NASA POWER (température à 2 m, T2M, moyennes annuelles)",
-            style = MaterialTheme.typography.labelSmall,
-        )
+        TexteSource("Source : NASA POWER (température à 2 m, T2M, moyennes annuelles)")
     }
 }
 
@@ -80,18 +80,25 @@ private fun MessageCache() {
 private fun Resultat(lieu: Lieu, r: ResultatRechauffement) {
     var vueGraphique by remember { mutableStateOf(true) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // La réponse en une phrase
-        Text("%+.2f °C".format(r.rechauffementTotal), style = MaterialTheme.typography.displayMedium)
-        Text(
-            "${lieu.nom} s'est réchauffé d'environ %.1f °C entre ${r.anneeDebut} et ${r.anneeFin} (%+.2f °C par décennie)."
-                .format(r.rechauffementTotal, r.pente * 10)
-        )
-        Text(
-            "Mesure : pente de la droite de tendance (régression linéaire) sur toutes les années, " +
-                "moins sensible à une année exceptionnelle qu'une simple différence.",
-            style = MaterialTheme.typography.bodySmall,
-        )
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // La réponse en une phrase, dans une carte
+        CarteResultat {
+            Text(
+                "%+.1f °C".format(r.rechauffementTotal),
+                style = MaterialTheme.typography.displayMedium,
+                color = CouleursApp.Chaleur,
+            )
+            Text(
+                "${lieu.nom} s'est réchauffé d'environ %.1f °C entre ${r.anneeDebut} et ${r.anneeFin} (%+.2f °C par décennie)."
+                    .format(r.rechauffementTotal, r.pente * 10)
+            )
+            Text(
+                "Mesure : pente de la droite de tendance (régression linéaire) sur toutes les années, " +
+                    "moins sensible à une année exceptionnelle qu'une simple différence.",
+                style = MaterialTheme.typography.bodySmall,
+                color = CouleursApp.TexteSecondaire,
+            )
+        }
 
         // Bouton pour passer du graphique aux cartes
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -100,7 +107,7 @@ private fun Resultat(lieu: Lieu, r: ResultatRechauffement) {
         }
 
         if (vueGraphique) {
-            GraphiqueTemperatures(r)
+            CarteResultat { GraphiqueTemperatures(r) }
         } else {
             CartesAnnees(r)
         }
@@ -114,7 +121,11 @@ private fun CartesAnnees(r: ResultatRechauffement) {
     // FlowRow place les cartes à la suite et passe à la ligne : plus l'écran est large, plus il y a de cartes par ligne
     FlowRow(modifier = Modifier.fillMaxWidth()) {
         r.temperatures.forEach { (annee, temperature) ->
-            Card(Modifier.padding(4.dp).width(96.dp)) {
+            Card(
+                Modifier.padding(4.dp).width(96.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, CouleursApp.Bordure),
+            ) {
                 Column(Modifier.padding(8.dp)) {
                     Text("$annee", fontWeight = FontWeight.Bold)
                     Text("%.1f °C".format(temperature))

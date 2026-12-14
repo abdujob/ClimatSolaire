@@ -1,5 +1,9 @@
 package fr.climatsolaire.ui.q3
 
+import fr.climatsolaire.ui.theme.CouleursApp
+import fr.climatsolaire.ui.TexteSource
+import fr.climatsolaire.ui.CaseStat
+import fr.climatsolaire.ui.CarteResultat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -57,27 +61,32 @@ fun AmortissementScreen(
             Modifier,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(lieu.nom, style = MaterialTheme.typography.titleMedium)
-
-            OutlinedTextField(
-                puissance,
-                {
-                    puissance = it
-                    cout = vm.prixReference(it) // propose le prix de référence pour cette puissance
-                },
-                label = { Text("Puissance (kWc)") }, keyboardOptions = nombre, modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(cout, { cout = it }, label = { Text("Coût de votre devis (€)") },
-                keyboardOptions = nombre, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(autoconso, { autoconso = it }, label = { Text("Part autoconsommée (%)") },
-                keyboardOptions = nombre, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(prixKwh, { prixKwh = it }, label = { Text("Prix du kWh (€, tarif Base TTC)") },
-                keyboardOptions = nombre, modifier = Modifier.fillMaxWidth())
-            prixCre?.let { Text("Prix du kWh : ${it.origine}", style = MaterialTheme.typography.bodySmall) }
-            OutlinedTextField(rachat, { rachat = it }, label = { Text("Tarif de rachat du surplus (€/kWh)") },
-                keyboardOptions = nombre, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(hausse, { hausse = it }, label = { Text("Hausse du prix de l'électricité (%/an)") },
-                keyboardOptions = nombre, modifier = Modifier.fillMaxWidth())
+            // Champs deux par deux, comme sur la maquette
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    puissance,
+                    {
+                        puissance = it
+                        cout = vm.prixReference(it) // propose le prix de référence pour cette puissance
+                    },
+                    label = { Text("Puissance (kWc)") }, keyboardOptions = nombre, modifier = Modifier.weight(1f),
+                )
+                OutlinedTextField(cout, { cout = it }, label = { Text("Coût du devis (€)") },
+                    keyboardOptions = nombre, modifier = Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(autoconso, { autoconso = it }, label = { Text("Autoconso. (%)") },
+                    keyboardOptions = nombre, modifier = Modifier.weight(1f))
+                OutlinedTextField(prixKwh, { prixKwh = it }, label = { Text("Prix du kWh (€)") },
+                    keyboardOptions = nombre, modifier = Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(rachat, { rachat = it }, label = { Text("Rachat surplus (€)") },
+                    keyboardOptions = nombre, modifier = Modifier.weight(1f))
+                OutlinedTextField(hausse, { hausse = it }, label = { Text("Hausse prix (%/an)") },
+                    keyboardOptions = nombre, modifier = Modifier.weight(1f))
+            }
+            prixCre?.let { TexteSource("Prix du kWh : ${it.origine}") }
 
             Button(
                 onClick = { vm.calculer(lieu, puissance, cout, autoconso, prixKwh, rachat, hausse) },
@@ -97,10 +106,9 @@ fun AmortissementScreen(
                 is EtatQ3.Succes -> Resultat(e.productionKwh, e.resultat)
             }
 
-            Text(
+            TexteSource(
                 "Sources : production NASA POWER (Q2) ; prix du kWh : CRE, historique des tarifs réglementés (option Base) ; " +
-                    "rachat : arrêté tarifaire (photovoltaique.info). Valeurs modifiables.",
-                style = MaterialTheme.typography.labelSmall,
+                    "rachat : arrêté tarifaire (photovoltaique.info). Valeurs modifiables."
             )
         }
     }
@@ -108,21 +116,30 @@ fun AmortissementScreen(
 
 @Composable
 private fun Resultat(productionKwh: Double, r: ResultatAmortissement) {
-    Text(
-        if (r.anneesRetour != null) "Amorti en ${r.anneesRetour} ans" else "Non amorti en ${r.gainsCumules.size} ans",
-        style = MaterialTheme.typography.displaySmall,
-    )
-    Text("Production estimée : %.0f kWh/an".format(productionKwh))
-    Text("Gain la 1re année : %.0f €".format(r.gainPremiereAnnee))
-    Text("Gain total sur ${r.gainsCumules.size} ans : %.0f € (coût : %.0f €)".format(r.gainsCumules.last(), r.cout))
-    GraphiqueGains(r)
+    CarteResultat {
+        Text(
+            if (r.anneesRetour != null) "Amorti en ${r.anneesRetour} ans" else "Non amorti en ${r.gainsCumules.size} ans",
+            style = MaterialTheme.typography.displaySmall,
+            color = if (r.anneesRetour != null) CouleursApp.Gain else CouleursApp.Chaleur,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CaseStat("Gain 1re année", "%.0f €".format(r.gainPremiereAnnee), Modifier.weight(1f))
+            CaseStat("Sur ${r.gainsCumules.size} ans", "%.0f €".format(r.gainsCumules.last()), Modifier.weight(1f))
+        }
+        Text(
+            "Production estimée : %.0f kWh/an · coût : %.0f €".format(productionKwh, r.cout),
+            style = MaterialTheme.typography.bodySmall,
+            color = CouleursApp.TexteSecondaire,
+        )
+        GraphiqueGains(r)
+    }
 }
 
 /** Gains cumulés année après année (vert) comparés au coût de l'installation (rouge). */
 @Composable
 private fun GraphiqueGains(r: ResultatAmortissement) {
-    val couleurGains = MaterialTheme.colorScheme.primary
-    val couleurCout = MaterialTheme.colorScheme.error
+    val couleurGains = CouleursApp.Gain
+    val couleurCout = CouleursApp.Chaleur
     val maxi = maxOf(r.gainsCumules.last(), r.cout)
 
     Canvas(Modifier.fillMaxWidth().height(200.dp)) {

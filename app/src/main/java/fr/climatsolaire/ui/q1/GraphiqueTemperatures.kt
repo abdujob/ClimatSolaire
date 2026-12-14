@@ -1,5 +1,6 @@
 package fr.climatsolaire.ui.q1
 
+import fr.climatsolaire.ui.theme.CouleursApp
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,7 +22,7 @@ import fr.climatsolaire.domain.ResultatRechauffement
 @Composable
 fun GraphiqueTemperatures(r: ResultatRechauffement) {
     val couleurCourbe = MaterialTheme.colorScheme.primary
-    val couleurTendance = MaterialTheme.colorScheme.error
+    val couleurTendance = CouleursApp.Chaleur
 
     val annees = r.temperatures.keys.toList()
     val temperatures = r.temperatures.values.toList()
