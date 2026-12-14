@@ -14,10 +14,10 @@ Application mobile native **Android** (Kotlin + Jetpack Compose) qui répond à 
 
 ## Compiler et lancer
 
-- **Android Studio** : Ladybug (2024.2) ou plus récent
+- **Android Studio** : Koala Feature Drop (2024.1.2) ou plus récent
 - **JDK** : 17 (fourni avec Android Studio)
 - **Android minimum** : 8.0 (API 26) · **SDK cible** : API 35
-- **Gradle** : 8.11.1 (wrapper fourni) · **Android Gradle Plugin** : 8.7.3
+- **Gradle** : 8.11.1 (wrapper fourni) · **Android Gradle Plugin** : 8.6.0
 
 1. Cloner le dépôt et l'ouvrir dans Android Studio (*File → Open*).
 2. Ajouter la clé NASA FIRMS (voir ci-dessous).
