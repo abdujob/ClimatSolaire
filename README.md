@@ -66,7 +66,14 @@ et la lecture des réponses NASA POWER (JSON) et FIRMS (CSV) à partir de répon
   - Mesure retenue : **pente de la droite de tendance** (régression linéaire par moindres carrés), affichée en °C par décennie, et réchauffement total = pente × (dernière année − 1981). Elle utilise toutes les années et dépend moins d'une année exceptionnelle qu'une simple différence entre deux années.
   - Cache : les réponses NASA POWER sont gardées en mémoire (clé = paramètre + coordonnées + années) ; un message s'affiche 2 s quand le cache est utilisé.
 - **Q2** : _rendement des panneaux, pertes (performance ratio), surface ou puissance…_
-- **Q3** : _prix de l'installation, prix du kWh, tarif de revente, part autoconsommée…_
+- **Q3 (amortissement)** — valeurs regroupées dans `domain/HypothesesSolaires.kt`, toutes modifiables dans l'écran :
+  - Production : celle de la Q2 (NASA POWER, dernière année complète, PR 0,80) pour la puissance saisie.
+  - Prix du kWh : 0,1952 €/kWh TTC, tarif réglementé Bleu option Base (CRE) — valeur de référence saisie dans le code, à vérifier dans le jeu de données CRE (non récupérée par API dans cette version).
+  - Tarif de rachat du surplus : 0,04 €/kWh (arrêté tarifaire, ≤ 9 kWc, photovoltaique.info) — à vérifier à la date du rendu.
+  - Prix de l'installation : interpolation linéaire entre des points de référence (1 kWc : 3 500 € ; 3 kWc : 7 500 €, soit 2 500 €/kWc comme indiqué dans le sujet ; 6 kWc : 13 000 € ; 9 kWc : 18 000 €). L'utilisateur peut saisir le montant de son devis.
+  - Autoconsommation : 50 % par défaut. Chaque kWh autoconsommé fait économiser le prix du kWh, chaque kWh injecté rapporte le tarif de rachat.
+  - Évolution : +2 %/an pour le prix de l'électricité, −0,5 %/an de production (vieillissement des panneaux), sur 25 ans.
+  - Temps de retour = première année où les gains cumulés dépassent le coût ; un graphique compare les gains cumulés au coût.
 - **Q4 (feux)**
   - Données : NASA FIRMS, API `area` (CSV), capteur VIIRS de Suomi NPP (pixels de 375 m). Pour chaque morceau de période, on interroge d'abord l'archive `VIIRS_SNPP_SP` ; si elle est vide (période pas encore archivée), on utilise le quasi temps réel `VIIRS_SNPP_NRT`.
   - Zone : rectangle de N km autour du lieu (50 km par défaut). 1° de latitude ≈ 111,32 km ; 1° de longitude ≈ 111,32 × cos(latitude) km (≈ 74,6 km à Orléans).
