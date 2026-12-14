@@ -3,6 +3,8 @@ package fr.climatsolaire.ui.q3
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import fr.climatsolaire.data.nasa.NasaPowerRepository
+import fr.climatsolaire.data.repository.PrixKwh
+import fr.climatsolaire.data.repository.TarifRepository
 import fr.climatsolaire.domain.CalculAmortissement
 import fr.climatsolaire.domain.Lieu
 import fr.climatsolaire.domain.ResultatAmortissement
@@ -25,6 +27,14 @@ class AmortissementViewModel : ViewModel() {
 
     // Production de la Q2 (calculée par le code du binôme), réutilisée ici
     private val repositorySolaire = NasaPowerRepository()
+
+    // Prix du kWh lu dans le fichier de la CRE (null tant qu'il n'est pas chargé)
+    private val _prixCre = MutableStateFlow<PrixKwh?>(null)
+    val prixCre: StateFlow<PrixKwh?> = _prixCre
+
+    init {
+        viewModelScope.launch { _prixCre.value = TarifRepository.prixKwhActuel() }
+    }
 
     /** Prix de référence proposé à l'utilisateur pour une puissance donnée. */
     fun prixReference(puissanceTexte: String): String {

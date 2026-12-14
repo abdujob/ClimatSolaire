@@ -1,6 +1,9 @@
 package fr.climatsolaire.ui
 
+import android.annotation.SuppressLint
 import android.app.Application
+import android.content.Context
+import android.location.LocationManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import fr.climatsolaire.data.remote.NominatimApi
@@ -39,6 +42,10 @@ class LieuViewModel(application: Application) : AndroidViewModel(application) {
 
     private var heureDerniereRecherche = 0L
 
+    // Message à afficher si la position de l'appareil n'a pas pu être utilisée
+    private val _messagePosition = MutableStateFlow<String?>(null)
+    val messagePosition: StateFlow<String?> = _messagePosition
+
     fun choisir(lieu: Lieu) {
         _lieu.value = lieu
     }
@@ -74,5 +81,33 @@ class LieuViewModel(application: Application) : AndroidViewModel(application) {
 
     fun basculerFavori(lieu: Lieu) {
         if (lieu in _favoris.value) supprimerFavori(lieu) else ajouterFavori(lieu)
+    }
+
+    /**
+     * Choisit la dernière position connue de l'appareil (LocationManager, sans Google Play Services).
+     * À appeler seulement après que l'utilisateur a accepté la permission de localisation.
+     * Renvoie true si une position a été trouvée.
+     */
+    @SuppressLint("MissingPermission") // la permission est demandée par l'écran juste avant
+    fun utiliserMaPosition(): Boolean {
+        val gestionnaire = getApplication<Application>()
+            .getSystemService(Context.LOCATION_SERVICE) as LocationManager
+
+        // On regarde chaque fournisseur (GPS, réseau...) et on garde la position la plus récente
+        val position = gestionnaire.getProviders(true)
+            .mapNotNull { fournisseur -> runCatching { gestionnaire.getLastKnownLocation(fournisseur) }.getOrNull() }
+            .maxByOrNull { it.time }
+
+        if (position == null) {
+            _messagePosition.value = "Position inconnue : activez la localisation du téléphone puis réessayez."
+            return false
+        }
+        _messagePosition.value = null
+        choisir(Lieu("Ma position", position.latitude, position.longitude))
+        return true
+    }
+
+    fun permissionRefusee() {
+        _messagePosition.value = "Localisation refusée : choisissez un lieu par la recherche ou sur la carte."
     }
 }

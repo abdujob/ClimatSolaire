@@ -9,6 +9,7 @@ Application mobile native **Android** (Kotlin + Jetpack Compose) qui répond à 
 
 ## Fonctionnement de l'application
 
+- **Position de l'appareil** : bouton « Utiliser ma position » (LocationManager, permissions `ACCESS_COARSE_LOCATION` / `ACCESS_FINE_LOCATION` demandées à l'exécution ; en cas de refus, un message invite à chercher le lieu autrement).
 - **Choix du lieu** (partagé par les 4 écrans, dans un `LieuViewModel` créé au niveau de l'activité) :
   recherche par texte (adresse, ville, pays) via **Nominatim**, avec une liste quand plusieurs lieux correspondent,
   ou **appui long sur une carte** OpenStreetMap (osmdroid). Tant qu'aucun lieu n'est choisi, chaque écran affiche une invitation.
@@ -51,7 +52,8 @@ Elle est exposée dans le code via `BuildConfig.FIRMS_MAP_KEY`.
 |---|---|---|
 | NASA POWER | Températures (`T2M`) depuis 1981 | Q1 |
 | NASA POWER | Ensoleillement (`ALLSKY_SFC_SW_DWN`) | Q2 |
-| Commission de régulation de l'énergie (CRE) | Prix de l'électricité / tarifs d'achat | Q3 |
+| Commission de régulation de l'énergie (CRE) | Prix du kWh : fichier `Option_Base.csv` de l'historique des tarifs réglementés (cre.fr, open data) | Q3 |
+| NASA FIRMS `data_availability` | Dates couvertes par l'archive SP, pour choisir entre SP et NRT | Q4 |
 | NASA FIRMS | Départs de feux détectés par satellite | Q4 |
 | Nominatim (OpenStreetMap) | Recherche d'un lieu par son nom (1 requête/s max, User-Agent identifiant l'app) | Choix du lieu |
 | Tuiles OpenStreetMap | Fond de carte (attribution « © OpenStreetMap contributors ») | Choix du lieu, Q4 |
@@ -86,14 +88,14 @@ et la lecture des réponses NASA POWER (JSON), FIRMS (CSV) et Nominatim (JSON) �
   - Limite : surface horizontale, sans orientation ni inclinaison du toit (un toit bien orienté produit un peu plus). Ordre de grandeur à comparer avec PVGIS.
 - **Q3 (amortissement)** — valeurs regroupées dans `domain/HypothesesSolaires.kt`, toutes modifiables dans l'écran :
   - Production : celle de la Q2 (NASA POWER, dernière année complète, PR 0,80) pour la puissance saisie.
-  - Prix du kWh : 0,1952 €/kWh TTC, tarif réglementé Bleu option Base (CRE) — valeur de référence saisie dans le code, à vérifier dans le jeu de données CRE (non récupérée par API dans cette version).
+  - Prix du kWh : **lu dans le fichier CRE** « Option Base » (historique des tarifs réglementés résidentiels) : ligne `P_SOUSCRITE = 6` kVA en vigueur aujourd'hui (date de début la plus récente, sans date de fin dépassée), colonne `PART_VARIABLE_TTC`. Pièges gérés : séparateur `;`, virgule décimale (« 0,1952 »), dates JJ/MM/AAAA. Si le fichier est indisponible : valeur de secours 0,2001 €/kWh (grille du 1er août 2026). L'origine du prix est affichée à l'écran.
   - Tarif de rachat du surplus : 0,04 €/kWh (arrêté tarifaire, ≤ 9 kWc, photovoltaique.info) — à vérifier à la date du rendu.
   - Prix de l'installation : interpolation linéaire entre des points de référence (1 kWc : 3 500 € ; 3 kWc : 7 500 €, soit 2 500 €/kWc comme indiqué dans le sujet ; 6 kWc : 13 000 € ; 9 kWc : 18 000 €). L'utilisateur peut saisir le montant de son devis.
   - Autoconsommation : 50 % par défaut. Chaque kWh autoconsommé fait économiser le prix du kWh, chaque kWh injecté rapporte le tarif de rachat.
   - Évolution : +2 %/an pour le prix de l'électricité, −0,5 %/an de production (vieillissement des panneaux), sur 25 ans.
   - Temps de retour = première année où les gains cumulés dépassent le coût ; un graphique compare les gains cumulés au coût.
 - **Q4 (feux)**
-  - Données : NASA FIRMS, API `area` (CSV), capteur VIIRS de Suomi NPP (pixels de 375 m). Pour chaque morceau de période, on interroge d'abord l'archive `VIIRS_SNPP_SP` ; si elle est vide (période pas encore archivée), on utilise le quasi temps réel `VIIRS_SNPP_NRT`.
+  - Données : NASA FIRMS, API `area` (CSV), capteur VIIRS de Suomi NPP (pixels de 375 m). L'API `data_availability` donne la dernière date de l'archive `VIIRS_SNPP_SP` : un morceau de période entièrement couvert utilise l'archive, sinon le quasi temps réel `VIIRS_SNPP_NRT` (si `data_availability` ne répond pas : archive d'abord, NRT si elle est vide).
   - Zone : rectangle de N km autour du lieu (50 km par défaut). 1° de latitude ≈ 111,32 km ; 1° de longitude ≈ 111,32 × cos(latitude) km (≈ 74,6 km à Orléans).
   - Période : découpée en morceaux de 5 jours maximum (limite d'une requête), interrogés en parallèle (`async` / `awaitAll`) ; période limitée à 120 jours pour respecter les quotas (5 000 transactions / 10 min).
   - Statistiques : nombre de détections, jour avec le plus de détections, puissance radiative maximale (FRP, en MW). Une détection est un pixel chaud, pas un incendie : un même feu peut en produire des dizaines.

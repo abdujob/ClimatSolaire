@@ -6,8 +6,11 @@ package fr.climatsolaire.domain
  */
 object HypothesesSolaires {
 
-    /** Prix du kWh, tarif réglementé Bleu option Base TTC (CRE). Valeur de référence décembre 2026. */
-    const val PRIX_KWH_BASE_TTC = 0.1952
+    /**
+     * Prix du kWh de secours (si le fichier CRE ne se télécharge pas) :
+     * tarif Bleu option Base TTC, 6 kVA, grille du 1er août 2026 (open data CRE) = 20,01 c€/kWh.
+     */
+    const val PRIX_KWH_BASE_TTC = 0.2001
 
     /** Tarif de rachat du surplus injecté (arrêté tarifaire, installations ≤ 9 kWc), €/kWh. */
     const val TARIF_RACHAT_SURPLUS = 0.04

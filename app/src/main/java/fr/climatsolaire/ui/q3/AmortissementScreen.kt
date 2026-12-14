@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +28,7 @@ import fr.climatsolaire.domain.HypothesesSolaires
 import fr.climatsolaire.domain.Lieu
 import fr.climatsolaire.domain.ResultatAmortissement
 import fr.climatsolaire.ui.QuestionScaffold
+import java.util.Locale
 
 @Composable
 fun AmortissementScreen(
@@ -34,6 +36,7 @@ fun AmortissementScreen(
     vm: AmortissementViewModel = viewModel(),
 ) {
     val etat by vm.etat.collectAsState()
+    val prixCre by vm.prixCre.collectAsState()
 
     var puissance by remember { mutableStateOf("3") }
     var cout by remember { mutableStateOf(vm.prixReference("3")) }
@@ -41,6 +44,11 @@ fun AmortissementScreen(
     var prixKwh by remember { mutableStateOf(HypothesesSolaires.PRIX_KWH_BASE_TTC.toString()) }
     var rachat by remember { mutableStateOf(HypothesesSolaires.TARIF_RACHAT_SURPLUS.toString()) }
     var hausse by remember { mutableStateOf("%.0f".format(HypothesesSolaires.HAUSSE_PRIX_ANNUELLE * 100)) }
+
+    // Dès que le prix de la CRE est chargé, on le met dans le champ (l'utilisateur peut le modifier)
+    LaunchedEffect(prixCre) {
+        prixCre?.let { prixKwh = "%.4f".format(Locale.US, it.valeur) }
+    }
 
     val nombre = KeyboardOptions(keyboardType = KeyboardType.Decimal)
 
@@ -65,6 +73,7 @@ fun AmortissementScreen(
                 keyboardOptions = nombre, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(prixKwh, { prixKwh = it }, label = { Text("Prix du kWh (€, tarif Base TTC)") },
                 keyboardOptions = nombre, modifier = Modifier.fillMaxWidth())
+            prixCre?.let { Text("Prix du kWh : ${it.origine}", style = MaterialTheme.typography.bodySmall) }
             OutlinedTextField(rachat, { rachat = it }, label = { Text("Tarif de rachat du surplus (€/kWh)") },
                 keyboardOptions = nombre, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(hausse, { hausse = it }, label = { Text("Hausse du prix de l'électricité (%/an)") },
@@ -89,7 +98,7 @@ fun AmortissementScreen(
             }
 
             Text(
-                "Sources : production NASA POWER (Q2) ; prix du kWh : tarif réglementé Base (CRE) ; " +
+                "Sources : production NASA POWER (Q2) ; prix du kWh : CRE, historique des tarifs réglementés (option Base) ; " +
                     "rachat : arrêté tarifaire (photovoltaique.info). Valeurs modifiables.",
                 style = MaterialTheme.typography.labelSmall,
             )

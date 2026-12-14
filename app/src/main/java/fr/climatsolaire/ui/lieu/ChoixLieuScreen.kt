@@ -1,5 +1,8 @@
 package fr.climatsolaire.ui.lieu
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -13,6 +16,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +40,7 @@ import java.util.Locale
 fun ChoixLieuScreen(vm: LieuViewModel, onLieuChoisi: () -> Unit) {
     val recherche by vm.recherche.collectAsState()
     val lieuActuel by vm.lieu.collectAsState()
+    val messagePosition by vm.messagePosition.collectAsState()
     var texte by remember { mutableStateOf("") }
 
     fun choisir(lieu: Lieu) {
@@ -43,7 +48,29 @@ fun ChoixLieuScreen(vm: LieuViewModel, onLieuChoisi: () -> Unit) {
         onLieuChoisi()
     }
 
+    // Demande d'autorisation de localisation (Android affiche sa propre fenêtre)
+    val demandePermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { reponses ->
+        if (reponses.values.any { it }) {
+            if (vm.utiliserMaPosition()) onLieuChoisi()
+        } else {
+            vm.permissionRefusee()
+        }
+    }
+
     QuestionScaffold(titre = "Choisir un lieu") {
+        // 0. Position de l'appareil (si l'utilisateur l'autorise)
+        OutlinedButton(
+            onClick = {
+                demandePermission.launch(
+                    arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
+                )
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("Utiliser ma position") }
+        messagePosition?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+
         // 1. Recherche par texte
         OutlinedTextField(
             value = texte,
