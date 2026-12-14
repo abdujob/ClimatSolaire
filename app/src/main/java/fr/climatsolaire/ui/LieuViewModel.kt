@@ -3,7 +3,11 @@ package fr.climatsolaire.ui
 import android.annotation.SuppressLint
 import android.app.Application
 import android.content.Context
+import android.location.Location
 import android.location.LocationManager
+import android.os.Build
+import android.os.Looper
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import fr.climatsolaire.data.remote.NominatimApi
@@ -14,6 +18,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
 
 sealed interface EtatRecherche {
     data object Attente : EtatRecherche
@@ -84,27 +91,69 @@ class LieuViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Choisit la dernière position connue de l'appareil (LocationManager, sans Google Play Services).
+     * Choisit la position de l'appareil (LocationManager, sans Google Play Services).
      * À appeler seulement après que l'utilisateur a accepté la permission de localisation.
-     * Renvoie true si une position a été trouvée.
+     *  1. on prend la dernière position connue si Android en a une ;
+     *  2. sinon on demande une position fraîche (15 s maximum).
      */
     @SuppressLint("MissingPermission") // la permission est demandée par l'écran juste avant
-    fun utiliserMaPosition(): Boolean {
-        val gestionnaire = getApplication<Application>()
-            .getSystemService(Context.LOCATION_SERVICE) as LocationManager
+    fun utiliserMaPosition(onTrouve: () -> Unit) {
+        viewModelScope.launch {
+            val gestionnaire = getApplication<Application>()
+                .getSystemService(Context.LOCATION_SERVICE) as LocationManager
 
-        // On regarde chaque fournisseur (GPS, réseau...) et on garde la position la plus récente
-        val position = gestionnaire.getProviders(true)
-            .mapNotNull { fournisseur -> runCatching { gestionnaire.getLastKnownLocation(fournisseur) }.getOrNull() }
-            .maxByOrNull { it.time }
+            if (!gestionnaire.isProviderEnabled(LocationManager.NETWORK_PROVIDER) &&
+                !gestionnaire.isProviderEnabled(LocationManager.GPS_PROVIDER)
+            ) {
+                _messagePosition.value = "La localisation est désactivée : activez-la dans les paramètres de l'appareil."
+                return@launch
+            }
 
-        if (position == null) {
-            _messagePosition.value = "Position inconnue : activez la localisation du téléphone puis réessayez."
-            return false
+            _messagePosition.value = "Recherche de votre position…"
+
+            // 1. Dernière position connue (la plus récente parmi les fournisseurs : réseau, GPS…)
+            val derniere = gestionnaire.getProviders(true)
+                .mapNotNull { fournisseur -> runCatching { gestionnaire.getLastKnownLocation(fournisseur) }.getOrNull() }
+                .maxByOrNull { it.time }
+
+            // 2. Sinon, une position fraîche
+            val position = derniere ?: positionFraiche(gestionnaire)
+
+            if (position == null) {
+                _messagePosition.value = "Position introuvable : réessayez près d'une fenêtre ou avec le Wi-Fi activé."
+                return@launch
+            }
+            _messagePosition.value = null
+            choisir(Lieu("Ma position", position.latitude, position.longitude))
+            onTrouve()
         }
-        _messagePosition.value = null
-        choisir(Lieu("Ma position", position.latitude, position.longitude))
-        return true
+    }
+
+    /** Demande une nouvelle position à Android et attend la réponse (null si rien au bout de 15 s). */
+    @SuppressLint("MissingPermission")
+    private suspend fun positionFraiche(gestionnaire: LocationManager): Location? {
+        val fournisseur =
+            if (gestionnaire.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) LocationManager.NETWORK_PROVIDER
+            else LocationManager.GPS_PROVIDER
+
+        return withTimeoutOrNull(15_000) {
+            suspendCancellableCoroutine<Location?> { suite ->
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    // Android 11 et plus
+                    gestionnaire.getCurrentLocation(
+                        fournisseur, null, ContextCompat.getMainExecutor(getApplication<Application>()),
+                    ) { position -> if (suite.isActive) suite.resume(position) }
+                } else {
+                    // Android 8 à 10
+                    @Suppress("DEPRECATION")
+                    gestionnaire.requestSingleUpdate(
+                        fournisseur,
+                        { position -> if (suite.isActive) suite.resume(position) },
+                        Looper.getMainLooper(),
+                    )
+                }
+            }
+        }
     }
 
     fun permissionRefusee() {

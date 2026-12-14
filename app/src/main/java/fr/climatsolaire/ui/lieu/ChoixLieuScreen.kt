@@ -53,7 +53,7 @@ fun ChoixLieuScreen(vm: LieuViewModel, onLieuChoisi: () -> Unit) {
         ActivityResultContracts.RequestMultiplePermissions()
     ) { reponses ->
         if (reponses.values.any { it }) {
-            if (vm.utiliserMaPosition()) onLieuChoisi()
+            vm.utiliserMaPosition(onTrouve = onLieuChoisi)
         } else {
             vm.permissionRefusee()
         }
@@ -69,7 +69,7 @@ fun ChoixLieuScreen(vm: LieuViewModel, onLieuChoisi: () -> Unit) {
             },
             modifier = Modifier.fillMaxWidth(),
         ) { Text("Utiliser ma position") }
-        messagePosition?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        messagePosition?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
 
         // 1. Recherche par texte
         OutlinedTextField(
