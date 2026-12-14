@@ -10,3 +10,6 @@
 .cxx/
 *.apk
 *.aab
+
+# Clé FIRMS : jamais dans Git (elle va dans local.properties)
+app/src/main/java/fr/climatsolaire/data/keys
