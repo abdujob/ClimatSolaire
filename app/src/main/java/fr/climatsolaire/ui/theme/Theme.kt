@@ -10,35 +10,35 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-/** Couleurs de la maquette, utilisées en plus du thème Material. */
+/** Palette « Arctique » de la maquette (n° 7), utilisée en plus du thème Material. */
 object CouleursApp {
-    val Bleu = Color(0xFF1D4ED8)        // actions, courbe des températures
-    val BleuClair = Color(0xFFDBEAFE)   // onglet actif
+    val Bleu = Color(0xFF0369A1)        // bleu glacier : actions, barre du haut, courbe
+    val BleuClair = Color(0xFFE0F2FE)   // onglet actif
     val Chaleur = Color(0xFFC2410C)     // réchauffement, feux, coût
-    val Gain = Color(0xFF15803D)        // rentabilité
-    val Soleil = Color(0xFFEAB308)      // production solaire
-    val Fond = Color(0xFFF6F7F9)
-    val Bordure = Color(0xFFE5E7EB)
-    val Texte = Color(0xFF111827)
-    val TexteSecondaire = Color(0xFF4B5563) // contraste suffisant sur blanc et sur le fond gris
+    val Gain = Color(0xFF0F766E)        // rentabilité
+    val Soleil = Color(0xFFCA8A04)      // production solaire
+    val Fond = Color(0xFFF0F9FF)
+    val Bordure = Color(0xFFD6EAF5)
+    val Texte = Color(0xFF0C1F2E)
+    val TexteSecondaire = Color(0xFF46606F) // contraste suffisant sur blanc et sur le fond gris
 }
 
 private val couleurs = lightColorScheme(
     primary = CouleursApp.Bleu,
     onPrimary = Color.White,
     primaryContainer = CouleursApp.BleuClair,
-    onPrimaryContainer = Color(0xFF1E3A8A),
+    onPrimaryContainer = Color(0xFF075985),
     secondaryContainer = CouleursApp.BleuClair,
-    onSecondaryContainer = Color(0xFF1E3A8A),
+    onSecondaryContainer = Color(0xFF075985),
     tertiary = CouleursApp.Gain,
     background = CouleursApp.Fond,
     onBackground = CouleursApp.Texte,
     surface = Color.White,
     onSurface = CouleursApp.Texte,
-    surfaceVariant = Color(0xFFF3F4F6),
+    surfaceVariant = Color(0xFFE0F2FE),
     onSurfaceVariant = CouleursApp.TexteSecondaire,
     surfaceContainer = Color.White,
-    outline = Color(0xFFD1D5DB),
+    outline = Color(0xFFB9D6E8),
     outlineVariant = CouleursApp.Bordure,
     error = Color(0xFFB91C1C),
 )
@@ -54,11 +54,11 @@ private val typographie = base.copy(
 
 private val formes = Shapes(
     small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(16.dp),
+    medium = RoundedCornerShape(20.dp), // cartes arrondies de la palette Arctique
     large = RoundedCornerShape(18.dp),
 )
 
-/** Thème clair de la maquette (fond gris clair, cartes blanches, bleu pour les actions). */
+/** Thème « Arctique » : fond bleu très clair, cartes blanches bordées, barre du haut bleu glacier. */
 @Composable
 fun ClimatSolaireTheme(content: @Composable () -> Unit) {
     MaterialTheme(

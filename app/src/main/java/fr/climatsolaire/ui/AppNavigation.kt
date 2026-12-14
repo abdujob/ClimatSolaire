@@ -48,7 +48,6 @@ import fr.climatsolaire.ui.q1.RechauffementScreen
 import fr.climatsolaire.ui.q2.ProductionScreen
 import fr.climatsolaire.ui.q3.AmortissementScreen
 import fr.climatsolaire.ui.q4.FeuxScreen
-import fr.climatsolaire.ui.theme.CouleursApp
 import kotlinx.coroutines.launch
 
 /** Les 4 onglets de la barre de navigation du bas. */
@@ -139,11 +138,7 @@ fun AppNavigation() {
                         title = {
                             // Deux lignes, comme la maquette : « Lieu choisi » puis le nom en gras
                             Column {
-                                Text(
-                                    "Lieu choisi",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                                Text("Lieu choisi", style = MaterialTheme.typography.labelMedium)
                                 Text(
                                     lieu?.nom ?: "Aucun lieu choisi",
                                     style = MaterialTheme.typography.titleLarge,
@@ -153,7 +148,13 @@ fun AppNavigation() {
                                 )
                             }
                         },
-                        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+                        // Barre du haut pleine, bleu glacier, texte et icônes en blanc (palette Arctique)
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            titleContentColor = MaterialTheme.colorScheme.onPrimary,
+                            navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
+                            actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
                         navigationIcon = {
                             IconButton(onClick = { scope.launch { tiroir.open() } }) {
                                 Icon(Icons.Filled.Menu, contentDescription = "Menu")
@@ -166,7 +167,6 @@ fun AppNavigation() {
                                     Icon(
                                         if (l in favoris) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                                         contentDescription = "Favori",
-                                        tint = CouleursApp.Chaleur,
                                     )
                                 }
                             }

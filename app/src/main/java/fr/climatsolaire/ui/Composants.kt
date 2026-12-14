@@ -2,6 +2,7 @@ package fr.climatsolaire.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -35,7 +36,8 @@ fun CarteResultat(modifier: Modifier = Modifier, contenu: @Composable ColumnScop
 fun CaseStat(libelle: String, valeur: String, modifier: Modifier = Modifier) {
     Column(
         modifier
-            .background(CouleursApp.Fond, RoundedCornerShape(10.dp))
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(10.dp))
+            .border(1.dp, CouleursApp.Bordure, RoundedCornerShape(10.dp))
             .padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
         Text(libelle, style = MaterialTheme.typography.labelMedium, color = CouleursApp.TexteSecondaire)
