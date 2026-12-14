@@ -26,7 +26,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -66,7 +65,8 @@ private val ONGLETS = listOf(
  * Structure de l'application :
  *  - un menu latéral (hamburger) : choisir un lieu, gérer les favoris, accès rapide aux favoris ;
  *  - une barre du haut : le lieu choisi + bouton favori + bouton recherche ;
- *  - une barre de navigation en bas vers les 4 questions, sur téléphone comme sur tablette.
+ *  - une barre de navigation en bas vers les 4 questions
+ *    (NavigationSuiteScaffold la transforme en barre latérale sur un écran large, ex. tablette).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -121,8 +121,6 @@ fun AppNavigation() {
         },
     ) {
         NavigationSuiteScaffold(
-            // Toujours la barre en bas (même sur tablette), comme demandé dans le sujet et sur la maquette
-            layoutType = NavigationSuiteType.NavigationBar,
             navigationSuiteItems = {
                 ONGLETS.forEach { onglet ->
                     item(
