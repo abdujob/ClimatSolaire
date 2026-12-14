@@ -67,6 +67,7 @@ dependencies {
     implementation(libs.retrofit.scalars)
     implementation(libs.okhttp.logging)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.osmdroid)
 
     debugImplementation(libs.androidx.ui.tooling)
     testImplementation(libs.junit)

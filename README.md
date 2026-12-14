@@ -48,15 +48,31 @@ Elle est exposée dans le code via `BuildConfig.FIRMS_MAP_KEY`.
 - Jetpack Compose, Material 3, Navigation Compose, Lifecycle ViewModel
 - Retrofit 2 + OkHttp (logging)
 - kotlinx.serialization (JSON), converter-scalars (CSV FIRMS)
+- osmdroid 6.1.20 (carte OpenStreetMap, sans clé) : affichage des feux
+- JUnit 4 (tests unitaires locaux, dossier `app/src/test`)
+
+## Tests
+
+Dans Android Studio : clic droit sur `app/src/test` → *Run 'Tests in…'*, ou `gradlew test`.
+Ils couvrent les calculs (réchauffement, rectangle, découpage de période, statistiques des feux)
+et la lecture des réponses NASA POWER (JSON) et FIRMS (CSV) à partir de réponses enregistrées, sans réseau.
 
 ## Hypothèses de calcul
 
 > À compléter par chaque membre du binôme pour ses questions.
 
-- **Q1** : _période de référence, méthode (régression linéaire / écart de moyennes)…_
+- **Q1 (réchauffement)**
+  - Données : NASA POWER, API `monthly/point`, paramètre `T2M` (température à 2 m), de 1981 à la dernière année complète. Cette API renvoie directement la moyenne de chaque année (clé `AAAA13`), ce qui évite une requête journalière volumineuse. Les valeurs `-999` (manquantes) sont ignorées.
+  - Mesure retenue : **pente de la droite de tendance** (régression linéaire par moindres carrés), affichée en °C par décennie, et réchauffement total = pente × (dernière année − 1981). Elle utilise toutes les années et dépend moins d'une année exceptionnelle qu'une simple différence entre deux années.
+  - Cache : les réponses NASA POWER sont gardées en mémoire (clé = paramètre + coordonnées + années) ; un message s'affiche 2 s quand le cache est utilisé.
 - **Q2** : _rendement des panneaux, pertes (performance ratio), surface ou puissance…_
 - **Q3** : _prix de l'installation, prix du kWh, tarif de revente, part autoconsommée…_
-- **Q4** : _source satellite (VIIRS/MODIS), taille de la zone autour du lieu, période…_
+- **Q4 (feux)**
+  - Données : NASA FIRMS, API `area` (CSV), capteur VIIRS de Suomi NPP (pixels de 375 m). Pour chaque morceau de période, on interroge d'abord l'archive `VIIRS_SNPP_SP` ; si elle est vide (période pas encore archivée), on utilise le quasi temps réel `VIIRS_SNPP_NRT`.
+  - Zone : rectangle de N km autour du lieu (50 km par défaut). 1° de latitude ≈ 111,32 km ; 1° de longitude ≈ 111,32 × cos(latitude) km (≈ 74,6 km à Orléans).
+  - Période : découpée en morceaux de 5 jours maximum (limite d'une requête), interrogés en parallèle (`async` / `awaitAll`) ; période limitée à 120 jours pour respecter les quotas (5 000 transactions / 10 min).
+  - Statistiques : nombre de détections, jour avec le plus de détections, puissance radiative maximale (FRP, en MW). Une détection est un pixel chaud, pas un incendie : un même feu peut en produire des dizaines.
+  - Carte : osmdroid avec tuiles OpenStreetMap, User-Agent identifiant l'application, attribution « © OpenStreetMap contributors » ; points légers (`SimpleFastPointOverlay`) pour rester fluide avec des milliers de détections.
 
 ## Répartition
 
