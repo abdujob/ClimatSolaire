@@ -4,9 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -30,7 +28,6 @@ import java.time.LocalDate
 @Composable
 fun FeuxScreen(
     lieu: Lieu,
-    onRetour: () -> Unit,
     vm: FeuxViewModel = viewModel(),
 ) {
     val etat by vm.etat.collectAsState()
@@ -40,9 +37,9 @@ fun FeuxScreen(
     var debut by remember { mutableStateOf(LocalDate.now().minusDays(30).toString()) }
     var fin by remember { mutableStateOf(LocalDate.now().minusDays(1).toString()) }
 
-    QuestionScaffold(titre = "Départs de feux", onRetour = onRetour) {
+    QuestionScaffold(titre = "Départs de feux") {
         Column(
-            Modifier.verticalScroll(rememberScrollState()),
+            Modifier,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(lieu.nom, style = MaterialTheme.typography.titleMedium)

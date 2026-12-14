@@ -5,9 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -33,14 +33,13 @@ import kotlinx.coroutines.delay
 @Composable
 fun RechauffementScreen(
     lieu: Lieu,
-    onRetour: () -> Unit,
     vm: RechauffementViewModel = viewModel(),
 ) {
     // Lance le chargement à l'ouverture de l'écran (et si le lieu change)
     LaunchedEffect(lieu) { vm.charger(lieu) }
     val etat by vm.etat.collectAsState()
 
-    QuestionScaffold(titre = "Réchauffement depuis 1981", onRetour = onRetour) {
+    QuestionScaffold(titre = "Réchauffement depuis 1981") {
         Text(lieu.nom, style = MaterialTheme.typography.titleMedium)
 
         when (val e = etat) {
@@ -108,15 +107,14 @@ private fun Resultat(lieu: Lieu, r: ResultatRechauffement) {
     }
 }
 
-/** Une carte par année ; le nombre de colonnes s'adapte à la largeur de l'écran. */
+/** Une carte par année ; le nombre de cartes par ligne s'adapte à la largeur de l'écran. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CartesAnnees(r: ResultatRechauffement) {
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 100.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        items(r.temperatures.entries.toList()) { (annee, temperature) ->
-            Card(Modifier.padding(4.dp)) {
+    // FlowRow place les cartes à la suite et passe à la ligne : plus l'écran est large, plus il y a de cartes par ligne
+    FlowRow(modifier = Modifier.fillMaxWidth()) {
+        r.temperatures.forEach { (annee, temperature) ->
+            Card(Modifier.padding(4.dp).width(96.dp)) {
                 Column(Modifier.padding(8.dp)) {
                     Text("$annee", fontWeight = FontWeight.Bold)
                     Text("%.1f °C".format(temperature))

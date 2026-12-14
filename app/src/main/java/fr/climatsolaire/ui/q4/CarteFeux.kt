@@ -1,6 +1,5 @@
 package fr.climatsolaire.ui.q4
 
-import android.content.Context
 import android.graphics.Color
 import android.graphics.Paint
 import androidx.compose.runtime.Composable
@@ -8,8 +7,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import fr.climatsolaire.domain.Detection
 import fr.climatsolaire.domain.Lieu
+import fr.climatsolaire.ui.carte.configurerCarte
 import org.osmdroid.api.IGeoPoint
-import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
@@ -28,12 +27,7 @@ fun CarteFeux(lieu: Lieu, detections: List<Detection>, modifier: Modifier = Modi
         modifier = modifier,
         // factory : création de la carte (une seule fois)
         factory = { context ->
-            Configuration.getInstance().load(
-                context, context.getSharedPreferences("osmdroid", Context.MODE_PRIVATE)
-            )
-            // Politique d'OpenStreetMap : identifier l'application
-            Configuration.getInstance().userAgentValue =
-                "ClimatSolaire (github.com/abdujob/ClimatSolaire)"
+            configurerCarte(context)
 
             MapView(context).apply {
                 setTileSource(TileSourceFactory.MAPNIK)

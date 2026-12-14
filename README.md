@@ -7,6 +7,17 @@ Application mobile native **Android** (Kotlin + Jetpack Compose) qui répond à 
 3. En combien d'années une telle installation serait-elle amortie ?
 4. Combien de départs de feux les satellites y ont-ils détectés sur une période donnée ?
 
+## Fonctionnement de l'application
+
+- **Choix du lieu** (partagé par les 4 écrans, dans un `LieuViewModel` créé au niveau de l'activité) :
+  recherche par texte (adresse, ville, pays) via **Nominatim**, avec une liste quand plusieurs lieux correspondent,
+  ou **appui long sur une carte** OpenStreetMap (osmdroid). Tant qu'aucun lieu n'est choisi, chaque écran affiche une invitation.
+- **Navigation** : barre en bas vers les 4 questions (`NavigationSuiteScaffold` : barre sur téléphone, rail latéral sur écran large/tablette).
+- **Menu hamburger** (`ModalNavigationDrawer`) : choisir un lieu, gérer les favoris, accès direct à chaque favori.
+- **Favoris** : ajout/suppression (cœur dans la barre du haut ou écran « Gérer mes favoris »), sauvegardés en JSON dans les `SharedPreferences` (persistés entre deux lancements ; plus simple que DataStore pour une petite liste).
+- **Chaque écran** : indicateur de chargement, message d'erreur avec bouton « Réessayer », source des données citée.
+- **Architecture MVVM** : les écrans n'appellent jamais le réseau ; ils observent un `StateFlow` exposé par leur ViewModel. Les calculs sont des fonctions pures (`domain/`).
+
 ## Framework
 
 - Android natif, Kotlin, Jetpack Compose (Material 3)
@@ -42,10 +53,12 @@ Elle est exposée dans le code via `BuildConfig.FIRMS_MAP_KEY`.
 | NASA POWER | Ensoleillement (`ALLSKY_SFC_SW_DWN`) | Q2 |
 | Commission de régulation de l'énergie (CRE) | Prix de l'électricité / tarifs d'achat | Q3 |
 | NASA FIRMS | Départs de feux détectés par satellite | Q4 |
+| Nominatim (OpenStreetMap) | Recherche d'un lieu par son nom (1 requête/s max, User-Agent identifiant l'app) | Choix du lieu |
+| Tuiles OpenStreetMap | Fond de carte (attribution « © OpenStreetMap contributors ») | Choix du lieu, Q4 |
 
 ## Bibliothèques
 
-- Jetpack Compose, Material 3, Navigation Compose, Lifecycle ViewModel
+- Jetpack Compose, Material 3 (dont `material3-adaptive-navigation-suite`), Navigation Compose, Lifecycle ViewModel
 - Retrofit 2 + OkHttp (logging)
 - kotlinx.serialization (JSON), converter-scalars (CSV FIRMS)
 - osmdroid 6.1.20 (carte OpenStreetMap, sans clé) : affichage des feux
@@ -54,8 +67,8 @@ Elle est exposée dans le code via `BuildConfig.FIRMS_MAP_KEY`.
 ## Tests
 
 Dans Android Studio : clic droit sur `app/src/test` → *Run 'Tests in…'*, ou `gradlew test`.
-Ils couvrent les calculs (réchauffement, rectangle, découpage de période, statistiques des feux)
-et la lecture des réponses NASA POWER (JSON) et FIRMS (CSV) à partir de réponses enregistrées, sans réseau.
+Ils couvrent les calculs (réchauffement, production, amortissement, rectangle, découpage de période, statistiques des feux, surface → kWc)
+et la lecture des réponses NASA POWER (JSON), FIRMS (CSV) et Nominatim (JSON) à partir de réponses enregistrées, sans réseau.
 
 ## Hypothèses de calcul
 
@@ -65,7 +78,12 @@ et la lecture des réponses NASA POWER (JSON) et FIRMS (CSV) à partir de répon
   - Données : NASA POWER, API `monthly/point`, paramètre `T2M` (température à 2 m), de 1981 à la dernière année complète. Cette API renvoie directement la moyenne de chaque année (clé `AAAA13`), ce qui évite une requête journalière volumineuse. Les valeurs `-999` (manquantes) sont ignorées.
   - Mesure retenue : **pente de la droite de tendance** (régression linéaire par moindres carrés), affichée en °C par décennie, et réchauffement total = pente × (dernière année − 1981). Elle utilise toutes les années et dépend moins d'une année exceptionnelle qu'une simple différence entre deux années.
   - Cache : les réponses NASA POWER sont gardées en mémoire (clé = paramètre + coordonnées + années) ; un message s'affiche 2 s quand le cache est utilisé.
-- **Q2** : _rendement des panneaux, pertes (performance ratio), surface ou puissance…_
+- **Q2 (production)**
+  - Données : NASA POWER, paramètre `ALLSKY_SFC_SW_DWN` = rayonnement solaire réellement reçu au sol (ciel réel, nuages compris) sur une **surface horizontale**, en moyenne mensuelle en kWh/m²/jour. On le multiplie par le nombre de jours du mois pour obtenir des kWh/m² par mois.
+  - Modèle : production (kWh) = ensoleillement (kWh/m²) × puissance crête (kWc) × ratio de performance. La puissance crête est définie sous 1 000 W/m², d'où la formule directe.
+  - Ratio de performance (PR) = 0,80 par défaut (pertes onduleur, câbles, température, salissures), modifiable.
+  - Surface → puissance : module de rendement 20 %, soit 0,20 kWc/m² (15 m² ≈ 3 kWc).
+  - Limite : surface horizontale, sans orientation ni inclinaison du toit (un toit bien orienté produit un peu plus). Ordre de grandeur à comparer avec PVGIS.
 - **Q3 (amortissement)** — valeurs regroupées dans `domain/HypothesesSolaires.kt`, toutes modifiables dans l'écran :
   - Production : celle de la Q2 (NASA POWER, dernière année complète, PR 0,80) pour la puissance saisie.
   - Prix du kWh : 0,1952 €/kWh TTC, tarif réglementé Bleu option Base (CRE) — valeur de référence saisie dans le code, à vérifier dans le jeu de données CRE (non récupérée par API dans cette version).
@@ -83,5 +101,5 @@ et la lecture des réponses NASA POWER (JSON) et FIRMS (CSV) à partir de répon
 
 ## Répartition
 
-- Q1 et Q4 : Abdou Diop
-- Q2 et Q3 : binôme
+- Q1, Q3, Q4, choix du lieu, navigation et favoris : Abdou Diop
+- Q2 (service NASA POWER, calcul de production, tests associés) : Corentin Hervochon

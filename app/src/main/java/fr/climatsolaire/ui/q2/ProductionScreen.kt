@@ -1,262 +1,118 @@
-
 package fr.climatsolaire.ui.q2
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.climatsolaire.data.nasa.AnnualSolarProduction
-import fr.climatsolaire.data.nasa.NasaPowerRepository
 import fr.climatsolaire.domain.Lieu
 import fr.climatsolaire.ui.QuestionScaffold
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
-import java.util.Locale
+import java.time.LocalDate
 
 @Composable
 fun ProductionScreen(
     lieu: Lieu,
-    onRetour: () -> Unit
+    vm: ProductionViewModel = viewModel(),
 ) {
-    val repository = remember { NasaPowerRepository() }
-    val scope = rememberCoroutineScope()
+    val etat by vm.etat.collectAsState()
 
-    var puissance by remember { mutableStateOf("3.0") }
-    var rendement by remember { mutableStateOf("0.80") }
-    var annee by remember { mutableStateOf("2025") }
+    var puissance by remember { mutableStateOf("3") }
+    var surface by remember { mutableStateOf("") }
+    var pr by remember { mutableStateOf("0.80") }
+    var annee by remember { mutableStateOf((LocalDate.now().year - 1).toString()) }
 
-    var resultat by remember { mutableStateOf<AnnualSolarProduction?>(null) }
-    var chargement by remember { mutableStateOf(false) }
-    var erreur by remember { mutableStateOf<String?>(null) }
+    val nombre = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+    val lancer = { vm.calculer(lieu, puissance, surface, pr, annee) }
 
-    QuestionScaffold(
-        titre = "Production solaire",
-        onRetour = onRetour
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text(
-                text = "Estimation photovoltaïque",
-                style = MaterialTheme.typography.headlineSmall
-            )
+    QuestionScaffold(titre = "Production solaire") {
+        Text(lieu.nom, style = MaterialTheme.typography.titleMedium)
 
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "Localisation",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(lieu.nom)
-                    Text(
-                        text = "Latitude : ${lieu.latitude}",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    Text(
-                        text = "Longitude : ${lieu.longitude}",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-            }
+        OutlinedTextField(puissance, { puissance = it }, label = { Text("Puissance crête (kWc)") },
+            keyboardOptions = nombre, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(surface, { surface = it }, label = { Text("ou surface de panneaux (m²), si puissance vide") },
+            keyboardOptions = nombre, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(pr, { pr = it }, label = { Text("Ratio de performance (pertes), ex. 0.80") },
+            keyboardOptions = nombre, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(annee, { annee = it }, label = { Text("Année des données") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
 
-            Text(
-                text = "Paramètres de l'installation",
-                style = MaterialTheme.typography.titleMedium
-            )
-
-            OutlinedTextField(
-                value = puissance,
-                onValueChange = { puissance = it },
-                label = { Text("Puissance installée (kWc)") },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Decimal
-                ),
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
-            )
-
-            OutlinedTextField(
-                value = rendement,
-                onValueChange = { rendement = it },
-                label = { Text("Ratio de performance (0 à 1)") },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Decimal
-                ),
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
-            )
-
-            OutlinedTextField(
-                value = annee,
-                onValueChange = { annee = it },
-                label = { Text("Année à étudier") },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number
-                ),
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
-            )
-
-            Button(
-                onClick = {
-                    val puissanceValue =
-                        puissance.replace(',', '.').toDoubleOrNull()
-                    val rendementValue =
-                        rendement.replace(',', '.').toDoubleOrNull()
-                    val anneeValue = annee.toIntOrNull()
-
-                    when {
-                        puissanceValue == null || puissanceValue <= 0 -> {
-                            erreur = "Saisis une puissance positive."
-                        }
-
-                        rendementValue == null ||
-                                rendementValue <= 0 ||
-                                rendementValue > 1 -> {
-                            erreur = "Le rendement doit être compris entre 0 et 1."
-                        }
-
-                        anneeValue == null || anneeValue < 1981 -> {
-                            erreur = "Année invalide."
-                        }
-
-                        else -> {
-                            erreur = null
-                            resultat = null
-                            chargement = true
-
-                            scope.launch {
-                                try {
-                                    resultat = repository.getSolarProduction(
-                                        latitude = lieu.latitude,
-                                        longitude = lieu.longitude,
-                                        year = anneeValue,
-                                        installedPowerKwp = puissanceValue,
-                                        performanceRatio = rendementValue
-                                    )
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } catch (e: Exception) {
-                                    erreur = e.message
-                                        ?: "Impossible de récupérer les données NASA."
-                                } finally {
-                                    chargement = false
-                                }
-                            }
-                        }
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !chargement
-            ) {
-                Text("Calculer la production")
-            }
-
-            if (chargement) {
-                CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                )
-                Text(
-                    text = "Récupération des données NASA POWER...",
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                )
-            }
-
-            erreur?.let {
-                Text(
-                    text = it,
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
-
-            resultat?.let { production ->
-                Text(
-                    text = "Résultats pour $annee",
-                    style = MaterialTheme.typography.titleLarge
-                )
-
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
-                    )
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text("Production annuelle estimée")
-                        Text(
-                            text = "${format(production.totalProductionKwh)} kWh",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-
-                        Spacer(Modifier.height(12.dp))
-
-                        Text("Irradiation annuelle")
-                        Text(
-                            text = "${format(production.totalSolarIrradiation)} kWh/m²"
-                        )
-                    }
-                }
-
-                Text(
-                    text = "Détail mensuel",
-                    style = MaterialTheme.typography.titleLarge
-                )
-
-                production.months.forEach { mois ->
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column {
-                                Text(
-                                    text = mois.period,
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                                Text(
-                                    text = "${format(mois.solarIrradiation)} kWh/m²",
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                            }
-
-                            Text(
-                                text = "${format(mois.productionKwh)} kWh",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                        }
-                    }
-                }
-            }
+        Button(onClick = lancer, enabled = etat !is EtatQ2.Chargement, modifier = Modifier.fillMaxWidth()) {
+            Text("Calculer la production")
         }
+
+        when (val e = etat) {
+            EtatQ2.Attente -> Text("Décrivez votre installation puis lancez le calcul.")
+            EtatQ2.Chargement -> CircularProgressIndicator()
+            is EtatQ2.Erreur -> {
+                Text("Erreur : ${e.message}", color = MaterialTheme.colorScheme.error)
+                Button(onClick = lancer) { Text("Réessayer") }
+            }
+            is EtatQ2.Succes -> Resultat(e.production, e.puissanceKwc)
+        }
+
+        Text(
+            "Modèle : production (kWh) = ensoleillement du mois (kWh/m²) × puissance (kWc) × ratio de performance. " +
+                "L'ensoleillement est le rayonnement réel (ciel nuageux compris) reçu sur une surface horizontale.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Text(
+            "Source : NASA POWER, paramètre ALLSKY_SFC_SW_DWN (moyenne mensuelle en kWh/m²/jour)",
+            style = MaterialTheme.typography.labelSmall,
+        )
     }
 }
 
-private fun format(value: Double): String {
-    return String.format(Locale.FRANCE, "%.2f", value)
+@Composable
+private fun Resultat(p: AnnualSolarProduction, puissanceKwc: Double) {
+    Text("%.0f kWh/an".format(p.totalProductionKwh), style = MaterialTheme.typography.displaySmall)
+    Text("pour %.1f kWc · ensoleillement : %.0f kWh/m²/an".format(puissanceKwc, p.totalSolarIrradiation))
+    Text("Production par mois :", style = MaterialTheme.typography.titleSmall)
+    GraphiqueMois(p)
+}
+
+/** Une barre par mois : la hauteur est proportionnelle aux kWh produits. */
+@Composable
+private fun GraphiqueMois(p: AnnualSolarProduction) {
+    val couleur = MaterialTheme.colorScheme.primary
+    val valeurs = p.months.map { it.productionKwh }
+    val maxi = valeurs.maxOrNull()?.takeIf { it > 0 } ?: 1.0
+
+    Text("max %.0f kWh".format(maxi), style = MaterialTheme.typography.labelSmall)
+    Canvas(Modifier.fillMaxWidth().height(180.dp)) {
+        val largeurBarre = size.width / valeurs.size
+        valeurs.forEachIndexed { i, kwh ->
+            val hauteur = (kwh / maxi).toFloat() * size.height
+            drawRect(
+                color = couleur,
+                topLeft = Offset(i * largeurBarre + largeurBarre * 0.15f, size.height - hauteur),
+                size = Size(largeurBarre * 0.7f, hauteur),
+            )
+        }
+    }
+    // Initiales des mois sous les barres
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
+        p.months.forEach { mois ->
+            val numero = mois.period.substring(4, 6).toInt()
+            Text("JFMAMJJASOND"[numero - 1].toString(), style = MaterialTheme.typography.labelSmall)
+        }
+    }
 }

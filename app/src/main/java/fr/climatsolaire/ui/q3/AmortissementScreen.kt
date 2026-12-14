@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +31,6 @@ import fr.climatsolaire.ui.QuestionScaffold
 @Composable
 fun AmortissementScreen(
     lieu: Lieu,
-    onRetour: () -> Unit,
     vm: AmortissementViewModel = viewModel(),
 ) {
     val etat by vm.etat.collectAsState()
@@ -47,9 +44,9 @@ fun AmortissementScreen(
 
     val nombre = KeyboardOptions(keyboardType = KeyboardType.Decimal)
 
-    QuestionScaffold(titre = "Amortissement", onRetour = onRetour) {
+    QuestionScaffold(titre = "Amortissement") {
         Column(
-            Modifier.verticalScroll(rememberScrollState()),
+            Modifier,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(lieu.nom, style = MaterialTheme.typography.titleMedium)
